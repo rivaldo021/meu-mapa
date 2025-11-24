@@ -1,0 +1,2237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa com Rota Otimizada - Completo</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        h1 {
+            color: #1a73e8;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+        
+        .app-description {
+            color: #666;
+            font-size: 18px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .app-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        @media (min-width: 992px) {
+            .app-content {
+                flex-direction: row;
+            }
+            
+            .controls-panel {
+                flex: 0 0 400px;
+            }
+            
+            .map-container {
+                flex: 1;
+            }
+        }
+        
+        .controls-panel {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            height: fit-content;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .panel-section {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .panel-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+        
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            color: #1a73e8;
+            font-size: 1.2rem;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+            position: relative;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #444;
+        }
+        
+        input[type="text"], select, textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        input[type="text"]:focus, select:focus, textarea:focus {
+            border-color: #1a73e8;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.2);
+        }
+        
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        .search-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .suggestion-item {
+            padding: 10px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .suggestion-item:hover {
+            background: #f5f8ff;
+        }
+        
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+        
+        .suggestion-icon {
+            color: #1a73e8;
+            font-size: 14px;
+        }
+        
+        .suggestion-text {
+            flex: 1;
+        }
+        
+        .suggestion-name {
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+        
+        .suggestion-address {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .search-history {
+            margin-top: 10px;
+            display: none;
+        }
+        
+        .history-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #666;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .clear-history {
+            background: none;
+            border: none;
+            color: #1a73e8;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .history-item {
+            padding: 8px 12px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            margin-bottom: 5px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .history-item:hover {
+            background: #e9ecef;
+        }
+        
+        .history-remove {
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+        
+        .history-remove:hover {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #1a73e8, #0d62d9);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+            width: 100%;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #5f6368, #4a4d52);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #34a853, #2e8b47);
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #f9ab00, #e89c00);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #ea4335, #d33426);
+        }
+        
+        .btn-info {
+            background: linear-gradient(135deg, #17a2b8, #138496);
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn-group .btn {
+            flex: 1;
+        }
+        
+        .destinations-list {
+            margin-top: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .destination-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+            transition: background 0.2s;
+            cursor: pointer;
+        }
+        
+        .destination-item:hover {
+            background: #f5f8ff;
+        }
+        
+        .destination-item:last-child {
+            border-bottom: none;
+        }
+        
+        .destination-info {
+            flex: 1;
+            margin-right: 10px;
+        }
+        
+        .destination-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .destination-number {
+            background: #1a73e8;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .destination-address {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .destination-details {
+            font-size: 11px;
+            color: #888;
+            margin-top: 2px;
+        }
+        
+        .destination-actions {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #5f6368;
+            padding: 5px;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+        
+        .action-btn:hover {
+            color: #1a73e8;
+            background: rgba(26, 115, 232, 0.1);
+        }
+        
+        .map-container {
+            height: 700px;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            position: relative;
+        }
+        
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+        
+        .map-instructions {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 10;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            max-width: 300px;
+        }
+        
+        .gps-status {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 10;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+        
+        .gps-active {
+            color: #34a853;
+        }
+        
+        .gps-inactive {
+            color: #ea4335;
+        }
+        
+        .route-info {
+            margin-top: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #e8f0fe, #d6e4ff);
+            border-radius: 12px;
+            display: none;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .route-info h3 {
+            margin-bottom: 15px;
+            color: #1a73e8;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .info-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        
+        .info-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1a73e8;
+            margin-bottom: 5px;
+        }
+        
+        .info-label {
+            font-size: 0.9rem;
+            color: #666;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: #1a73e8;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .saved-routes {
+            margin-top: 10px;
+        }
+        
+        .saved-route-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            background: white;
+        }
+        
+        .saved-route-name {
+            font-weight: 600;
+        }
+        
+        .saved-route-actions {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: #666;
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: #ccc;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            color: #666;
+            font-size: 14px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        .api-key-setup {
+            background: rgba(255, 243, 205, 0.9);
+            border: 1px solid #ffeaa7;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .api-key-setup h3 {
+            color: #856404;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .api-key-setup ol {
+            margin-left: 20px;
+        }
+        
+        .api-key-setup li {
+            margin-bottom: 8px;
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            background: white;
+            border-radius: 10px;
+            padding: 5px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            background: #1a73e8;
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .settings-option {
+            margin-bottom: 15px;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .checkbox-group input {
+            width: auto;
+        }
+        
+        .export-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .export-options .btn {
+            flex: 1;
+        }
+        
+        .file-import {
+            margin-top: 15px;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .file-label {
+            display: block;
+            padding: 10px 15px;
+            background: #f8f9fa;
+            border: 2px dashed #dee2e6;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .file-label:hover {
+            background: #e9ecef;
+            border-color: #1a73e8;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-title {
+            font-size: 1.5rem;
+            color: #1a73e8;
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #666;
+        }
+        
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .modal-actions .btn {
+            flex: 1;
+            margin: 0;
+        }
+        
+        .current-location-btn {
+            margin-top: 10px;
+            background: linear-gradient(135deg, #34a853, #2e8b47);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-route"></i> Mapa com Rota Otimizada</h1>
+            <p class="app-description">Adicione destinos, calcule a rota mais eficiente e economize tempo e combustível</p>
+        </header>
+
+        <div class="api-key-setup">
+            <h3><i class="fas fa-key"></i> Configuração Necessária</h3>
+            <p>Para usar este aplicativo, você precisa:</p>
+            <ol>
+                <li>Obter uma chave da API do Google Maps em <a href="https://console.cloud.google.com" target="_blank">Google Cloud Console</a></li>
+                <li>Substituir "AIzaSyBuiXmykb4F6IuVCFDCaBxk98mswhYre44" no código abaixo pela sua chave</li>
+                <li>Ativar as APIs: Maps JavaScript, Geocoding, Directions e Places</li>
+            </ol>
+        </div>
+        
+        <div class="app-content">
+            <div class="controls-panel">
+                <div class="tabs">
+                    <div class="tab active" onclick="switchTab('navigation')">Navegação</div>
+                    <div class="tab" onclick="switchTab('saved')">Rotas Salvas</div>
+                    <div class="tab" onclick="switchTab('settings')">Configurações</div>
+                </div>
+                
+                <div id="navigation-tab" class="tab-content active">
+                    <div class="panel-section">
+                        <div class="section-title">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <h3>Adicionar Destinos</h3>
+                        </div>
+                        
+                        <div class="input-group">
+                            <label for="streetInput">Novo destino:</label>
+                            <input type="text" id="streetInput" placeholder="Digite endereço, rua ou ponto de interesse" autocomplete="off">
+                            <div class="search-suggestions" id="searchSuggestions"></div>
+                            <div class="search-history" id="searchHistory"></div>
+                        </div>
+                        
+                        <button class="btn current-location-btn" onclick="useCurrentLocation()">
+                            <i class="fas fa-location-arrow"></i> Usar Minha Localização
+                        </button>
+                        
+                        <div class="input-group">
+                            <label for="travelMode">Modo de viagem:</label>
+                            <select id="travelMode">
+                                <option value="DRIVING">Carro</option>
+                                <option value="WALKING">A pé</option>
+                                <option value="BICYCLING">Bicicleta</option>
+                                <option value="TRANSIT">Transporte público</option>
+                            </select>
+                        </div>
+                        
+                        <button class="btn" onclick="addDestinationFromInput()">
+                            <i class="fas fa-plus"></i> Adicionar Destino
+                        </button>
+                    </div>
+                    
+                    <div class="panel-section">
+                        <div class="section-title">
+                            <i class="fas fa-list-ol"></i>
+                            <h3>Lista de Destinos</h3>
+                        </div>
+                        
+                        <div class="destinations-list" id="destinationsList">
+                            <div class="empty-state">
+                                <i class="fas fa-map-pin"></i>
+                                <p>Nenhum destino adicionado</p>
+                                <p class="destination-hint">Clique no mapa para adicionar um destino</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="panel-section">
+                        <div class="section-title">
+                            <i class="fas fa-cogs"></i>
+                            <h3>Ações da Rota</h3>
+                        </div>
+                        
+                        <div class="btn-group">
+                            <button class="btn btn-success" onclick="calculateRoute()" id="calculateBtn">
+                                <i class="fas fa-route"></i> Calcular Rota
+                            </button>
+                            <button class="btn btn-warning" onclick="optimizeRoute()">
+                                <i class="fas fa-magic"></i> Otimizar
+                            </button>
+                        </div>
+                        
+                        <button class="btn btn-info" onclick="startNavigation()" id="startNavigationBtn">
+                            <i class="fas fa-play"></i> Iniciar Navegação
+                        </button>
+                        
+                        <button class="btn btn-secondary" onclick="saveRoute()">
+                            <i class="fas fa-save"></i> Salvar Rota
+                        </button>
+                        
+                        <button class="btn btn-danger" onclick="clearAll()">
+                            <i class="fas fa-trash"></i> Limpar Tudo
+                        </button>
+                    </div>
+                    
+                    <div class="loading" id="loading">
+                        <div class="spinner"></div>
+                        <p>Calculando rota otimizada...</p>
+                    </div>
+                    
+                    <div class="route-info" id="routeInfo">
+                        <h3><i class="fas fa-info-circle"></i> Informações da Rota</h3>
+                        <div class="info-grid">
+                            <div class="info-card">
+                                <div class="info-value" id="totalDistance">-</div>
+                                <div class="info-label">Distância Total</div>
+                            </div>
+                            <div class="info-card">
+                                <div class="info-value" id="totalTime">-</div>
+                                <div class="info-label">Tempo Estimado</div>
+                            </div>
+                            <div class="info-card">
+                                <div class="info-value" id="stopsCount">-</div>
+                                <div class="info-label">Número de Paradas</div>
+                            </div>
+                            <div class="info-card">
+                                <div class="info-value" id="fuelCost">-</div>
+                                <div class="info-label">Custo Combustível</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="saved-tab" class="tab-content">
+                    <div class="panel-section">
+                        <div class="section-title">
+                            <i class="fas fa-bookmark"></i>
+                            <h3>Rotas Salvas</h3>
+                        </div>
+                        
+                        <div class="saved-routes" id="savedRoutes">
+                            <div class="empty-state">
+                                <i class="fas fa-bookmark"></i>
+                                <p>Nenhuma rota salva</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="panel-section">
+                        <div class="section-title">
+                            <i class="fas fa-share-alt"></i>
+                            <h3>Exportar/Importar Rota</h3>
+                        </div>
+                        
+                        <div class="export-options">
+                            <button class="btn btn-secondary" onclick="exportRoute('text')">
+                                <i class="fas fa-file-text"></i> Texto
+                            </button>
+                            <button class="btn btn-secondary" onclick="exportRoute('json')">
+                                <i class="fas fa-file-code"></i> JSON
+                            </button>
+                        </div>
+                        
+                        <div class="file-import">
+                            <input type="file" id="fileInput" class="file-input" accept=".json,.txt">
+                            <label for="fileInput" class="file-label">
+                                <i class="fas fa-file-import"></i> Importar Rota
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="settings-tab" class="tab-content">
+                    <div class="panel-section">
+                        <div class="section-title">
+                            <i class="fas fa-sliders-h"></i>
+                            <h3>Configurações do Mapa</h3>
+                        </div>
+                        
+                        <div class="settings-option">
+                            <label for="mapStyle">Estilo do Mapa:</label>
+                            <select id="mapStyle" onchange="changeMapStyle()">
+                                <option value="roadmap">Padrão</option>
+                                <option value="satellite">Satélite</option>
+                                <option value="hybrid">Híbrido</option>
+                                <option value="terrain">Terreno</option>
+                            </select>
+                        </div>
+                        
+                        <div class="settings-option">
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="trafficLayer" onchange="toggleTraffic()">
+                                <label for="trafficLayer">Mostrar tráfego</label>
+                            </div>
+                        </div>
+                        
+                        <div class="settings-option">
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="avoidHighways" onchange="updateRouteSettings()">
+                                <label for="avoidHighways">Evitar rodovias</label>
+                            </div>
+                        </div>
+                        
+                        <div class="settings-option">
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="avoidTolls" onchange="updateRouteSettings()">
+                                <label for="avoidTolls">Evitar pedágios</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="panel-section">
+                        <div class="section-title">
+                            <i class="fas fa-gas-pump"></i>
+                            <h3>Configurações de Combustível</h3>
+                        </div>
+                        
+                        <div class="input-group">
+                            <label for="fuelPrice">Preço do combustível (R$/L):</label>
+                            <input type="number" id="fuelPrice" value="5.50" step="0.01" min="0">
+                        </div>
+                        
+                        <div class="input-group">
+                            <label for="fuelConsumption">Consumo (km/L):</label>
+                            <input type="number" id="fuelConsumption" value="12" step="0.1" min="0">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="map-container">
+                <div class="map-instructions">
+                    <i class="fas fa-mouse-pointer"></i> Clique em qualquer lugar no mapa para adicionar um destino
+                </div>
+                <div class="gps-status" id="gpsStatus">
+                    <i class="fas fa-satellite-dish"></i> <span id="gpsStatusText">GPS Inativo</span>
+                </div>
+                <div id="map"></div>
+            </div>
+        </div>
+        
+        <footer>
+            <p><i class="fas fa-code"></i> Desenvolvido para otimizar suas rotas e economizar tempo e combustível</p>
+        </footer>
+    </div>
+
+    <!-- Modal para editar destino -->
+    <div class="modal" id="editDestinationModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fas fa-edit"></i> Editar Destino</h3>
+                <button class="close-modal" onclick="closeEditModal()">&times;</button>
+            </div>
+            <div class="input-group">
+                <label for="editDestinationName">Nome do Destino:</label>
+                <input type="text" id="editDestinationName" placeholder="Nome do destino">
+            </div>
+            <div class="input-group">
+                <label for="editDestinationNumber">Número (0-100 = Vermelho, 100+ = Azul):</label>
+                <input type="number" id="editDestinationNumber" placeholder="Número opcional" min="0">
+            </div>
+            <div class="input-group">
+                <label for="editDestinationPhone">Telefone:</label>
+                <input type="text" id="editDestinationPhone" placeholder="Telefone opcional">
+            </div>
+            <div class="input-group">
+                <label for="editDestinationNotes">Observações:</label>
+                <textarea id="editDestinationNotes" placeholder="Observações opcionais"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-success" onclick="saveDestinationEdit()">
+                    <i class="fas fa-save"></i> Salvar
+                </button>
+                <button class="btn btn-secondary" onclick="closeEditModal()">
+                    <i class="fas fa-times"></i> Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- INSTRUÇÃO: Substitua AIzaSyBuiXmykb4F6IuVCFDCaBxk98mswhYre44 pela sua chave da API do Google Maps -->
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBuiXmykb4F6IuVCFDCaBxk98mswhYre44&libraries=geometry,places&callback=initMap" async defer></script>
+    
+    <script>
+        // Variáveis globais
+        let map;
+        let directionsService;
+        let directionsRenderer;
+        let geocoder;
+        let placesService;
+        let autocompleteService;
+        let trafficLayer;
+        let clickMarker;
+        let destinations = [];
+        let markers = [];
+        let waypoints = [];
+        let savedRoutes = JSON.parse(localStorage.getItem('savedRoutes')) || [];
+        let searchHistory = JSON.parse(localStorage.getItem('searchHistory')) || [];
+        let autocomplete;
+        let currentLocationMarker;
+        let watchPositionId = null;
+        let isNavigating = false;
+        let currentDestinationIndex = 0;
+        let editingDestinationIndex = -1;
+
+        // Inicializa o mapa
+        function initMap() {
+            // Verifica se a API foi carregada corretamente
+            if (!google || !google.maps) {
+                document.getElementById('map').innerHTML = 
+                    '<div style="padding: 20px; text-align: center; color: red; background: white; border-radius: 10px; margin: 20px;">' +
+                    '<i class="fas fa-exclamation-triangle" style="font-size: 3rem; margin-bottom: 15px;"></i>' +
+                    '<h3>Erro: API do Google Maps não carregada</h3>' +
+                    '<p>Verifique sua chave API e as restrições de segurança.</p>' +
+                    '</div>';
+                return;
+            }
+
+            // Centro inicial (exemplo: Recife)
+            const initialLocation = { lat: -8.0543, lng: -34.8773 };
+            
+            // Configuração do mapa
+            map = new google.maps.Map(document.getElementById('map'), {
+                center: initialLocation,
+                zoom: 13,
+                mapTypeControl: true,
+                streetViewControl: true,
+                fullscreenControl: true,
+                styles: [
+                    {
+                        "featureType": "poi",
+                        "stylers": [{ "visibility": "simplified" }]
+                    }
+                ]
+            });
+            
+            // Inicializa serviços
+            directionsService = new google.maps.DirectionsService();
+            directionsRenderer = new google.maps.DirectionsRenderer({
+                map: map,
+                suppressMarkers: false,
+                preserveViewport: false
+            });
+            
+            geocoder = new google.maps.Geocoder();
+            placesService = new google.maps.places.PlacesService(map);
+            autocompleteService = new google.maps.places.AutocompleteService();
+            trafficLayer = new google.maps.TrafficLayer();
+            
+            // Adiciona evento de clique no mapa
+            map.addListener('click', function(event) {
+                addDestinationFromMap(event.latLng);
+            });
+            
+            // Configura autocomplete para o campo de pesquisa
+            setupAutocomplete();
+            
+            // Configura eventos de teclado
+            document.getElementById('streetInput').addEventListener('keyup', handleSearchInput);
+            document.getElementById('streetInput').addEventListener('focus', showSearchHistory);
+            
+            // Configura importação de arquivo
+            document.getElementById('fileInput').addEventListener('change', handleFileImport);
+            
+            // Inicializa o rastreamento de localização
+            initGeolocation();
+            
+            // Carrega rotas salvas e histórico
+            loadSavedRoutes();
+            loadSearchHistory();
+        }
+        
+        // Inicializa o rastreamento de localização
+        function initGeolocation() {
+            if (navigator.geolocation) {
+                // Tenta obter a localização atual
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        updateCurrentLocation(position);
+                        updateGPSStatus(true);
+                    },
+                    function(error) {
+                        console.error("Erro ao obter localização:", error);
+                        updateGPSStatus(false);
+                    }
+                );
+                
+                // Configura o watch para atualizações contínuas
+                watchPositionId = navigator.geolocation.watchPosition(
+                    function(position) {
+                        updateCurrentLocation(position);
+                        updateGPSStatus(true);
+                        
+                        // Se estiver navegando, atualiza a rota
+                        if (isNavigating) {
+                            updateNavigation(position);
+                        }
+                    },
+                    function(error) {
+                        console.error("Erro no rastreamento de localização:", error);
+                        updateGPSStatus(false);
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 5000,
+                        maximumAge: 30000
+                    }
+                );
+            } else {
+                alert("Geolocalização não é suportada por este navegador.");
+            }
+        }
+        
+        // Atualiza a localização atual no mapa
+        function updateCurrentLocation(position) {
+            const currentLocation = {
+                lat: position.coords.latitude,
+                lng: position.coords.longitude
+            };
+            
+            // Remove marcador anterior se existir
+            if (currentLocationMarker) {
+                currentLocationMarker.setMap(null);
+            }
+            
+            // Cria novo marcador para localização atual
+            currentLocationMarker = new google.maps.Marker({
+                position: currentLocation,
+                map: map,
+                title: "Minha Localização",
+                icon: {
+                    url: 'https://maps.google.com/mapfiles/ms/icons/green-dot.png',
+                    scaledSize: new google.maps.Size(32, 32)
+                },
+                animation: google.maps.Animation.BOUNCE
+            });
+            
+            // Para a animação após um tempo
+            setTimeout(() => {
+                if (currentLocationMarker) {
+                    currentLocationMarker.setAnimation(null);
+                }
+            }, 3000);
+            
+            // Se for a primeira localização, centraliza o mapa
+            if (!isNavigating) {
+                map.setCenter(currentLocation);
+            }
+        }
+        
+        // Atualiza o status do GPS
+        function updateGPSStatus(active) {
+            const gpsStatus = document.getElementById('gpsStatus');
+            const gpsStatusText = document.getElementById('gpsStatusText');
+            
+            if (active) {
+                gpsStatus.style.display = 'block';
+                gpsStatusText.innerHTML = '<span class="gps-active">GPS Ativo</span>';
+            } else {
+                gpsStatusText.innerHTML = '<span class="gps-inactive">GPS Inativo</span>';
+            }
+        }
+        
+        // Usa a localização atual como destino
+        function useCurrentLocation() {
+            if (!currentLocationMarker) {
+                alert("Localização atual não disponível. Aguarde o GPS.");
+                return;
+            }
+            
+            const position = currentLocationMarker.getPosition();
+            addDestinationFromMap(position, "Minha Localização Atual");
+        }
+        
+        // Inicia a navegação
+        function startNavigation() {
+            if (destinations.length < 2) {
+                alert('Adicione pelo menos dois destinos para iniciar a navegação.');
+                return;
+            }
+            
+            if (!currentLocationMarker) {
+                alert("Localização atual não disponível. Aguarde o GPS.");
+                return;
+            }
+            
+            isNavigating = true;
+            currentDestinationIndex = 0;
+            
+            // Atualiza a interface
+            document.getElementById('startNavigationBtn').innerHTML = '<i class="fas fa-stop"></i> Parar Navegação';
+            document.getElementById('startNavigationBtn').classList.remove('btn-info');
+            document.getElementById('startNavigationBtn').classList.add('btn-danger');
+            document.getElementById('startNavigationBtn').onclick = stopNavigation;
+            
+            // Calcula a rota da localização atual para o primeiro destino
+            calculateRouteFromCurrentLocation();
+        }
+        
+        // Para a navegação
+        function stopNavigation() {
+            isNavigating = false;
+            currentDestinationIndex = 0;
+            
+            // Atualiza a interface
+            document.getElementById('startNavigationBtn').innerHTML = '<i class="fas fa-play"></i> Iniciar Navegação';
+            document.getElementById('startNavigationBtn').classList.remove('btn-danger');
+            document.getElementById('startNavigationBtn').classList.add('btn-info');
+            document.getElementById('startNavigationBtn').onclick = startNavigation;
+            
+            // Recalcula a rota normal (sem navegação ativa)
+            if (destinations.length >= 2) {
+                calculateRoute();
+            }
+        }
+        
+        // Atualiza a navegação com base na localização atual
+        function updateNavigation(position) {
+            const currentLocation = {
+                lat: position.coords.latitude,
+                lng: position.coords.longitude
+            };
+            
+            // Verifica se chegou ao destino atual
+            if (currentDestinationIndex < destinations.length) {
+                const currentDestination = destinations[currentDestinationIndex].location;
+                const distance = google.maps.geometry.spherical.computeDistanceBetween(
+                    new google.maps.LatLng(currentLocation),
+                    currentDestination
+                );
+                
+                // Se estiver a menos de 100 metros, avança para o próximo destino
+                if (distance < 100) {
+                    currentDestinationIndex++;
+                    if (currentDestinationIndex < destinations.length) {
+                        calculateRouteFromCurrentLocation();
+                        alert(`Chegou ao destino ${currentDestinationIndex}. Indo para o próximo...`);
+                    } else {
+                        stopNavigation();
+                        alert("Chegou ao destino final!");
+                    }
+                }
+            }
+        }
+        
+        // Calcula a rota da localização atual para o destino atual
+        function calculateRouteFromCurrentLocation() {
+            if (!currentLocationMarker || currentDestinationIndex >= destinations.length) {
+                return;
+            }
+            
+            const currentLocation = currentLocationMarker.getPosition();
+            const destination = destinations[currentDestinationIndex].location;
+            
+            // Prepara os waypoints (destinos restantes após o atual)
+            waypoints = [];
+            for (let i = currentDestinationIndex + 1; i < destinations.length - 1; i++) {
+                waypoints.push({
+                    location: destinations[i].location,
+                    stopover: true
+                });
+            }
+            
+            // Obtém configurações de rota
+            const avoidHighways = document.getElementById('avoidHighways').checked;
+            const avoidTolls = document.getElementById('avoidTolls').checked;
+            const travelMode = document.getElementById('travelMode').value;
+            
+            // Configura a solicitação de rota
+            const request = {
+                origin: currentLocation,
+                destination: destinations[destinations.length - 1].location,
+                waypoints: waypoints,
+                optimizeWaypoints: false,
+                travelMode: google.maps.TravelMode[travelMode],
+                unitSystem: google.maps.UnitSystem.METRIC,
+                avoidHighways: avoidHighways,
+                avoidTolls: avoidTolls
+            };
+            
+            // Solicita a rota
+            directionsService.route(request, (result, status) => {
+                if (status === 'OK') {
+                    // Exibe a rota no mapa
+                    directionsRenderer.setDirections(result);
+                    
+                    // Atualiza as informações da rota
+                    updateRouteInfo(result);
+                    
+                } else {
+                    alert('Falha ao calcular a rota: ' + status);
+                }
+            });
+        }
+        
+        // Configura autocomplete para o campo de pesquisa
+        function setupAutocomplete() {
+            const input = document.getElementById('streetInput');
+            
+            input.addEventListener('input', function() {
+                const query = input.value.trim();
+                
+                if (query.length < 3) {
+                    hideSuggestions();
+                    return;
+                }
+                
+                // Usa o serviço de autocomplete do Places
+                autocompleteService.getPlacePredictions({
+                    input: query,
+                    types: ['address', 'establishment'],
+                    componentRestrictions: { country: 'br' }
+                }, function(predictions, status) {
+                    if (status !== google.maps.places.PlacesServiceStatus.OK || !predictions) {
+                        hideSuggestions();
+                        return;
+                    }
+                    
+                    showSuggestions(predictions);
+                });
+            });
+        }
+        
+        // Mostra sugestões de pesquisa
+        function showSuggestions(predictions) {
+            const suggestionsContainer = document.getElementById('searchSuggestions');
+            suggestionsContainer.innerHTML = '';
+            
+            predictions.slice(0, 5).forEach(prediction => {
+                const suggestionItem = document.createElement('div');
+                suggestionItem.className = 'suggestion-item';
+                suggestionItem.innerHTML = `
+                    <div class="suggestion-icon">
+                        <i class="fas fa-map-marker-alt"></i>
+                    </div>
+                    <div class="suggestion-text">
+                        <div class="suggestion-name">${prediction.structured_formatting.main_text}</div>
+                        <div class="suggestion-address">${prediction.structured_formatting.secondary_text}</div>
+                    </div>
+                `;
+                
+                suggestionItem.addEventListener('click', function() {
+                    selectSuggestion(prediction);
+                });
+                
+                suggestionsContainer.appendChild(suggestionItem);
+            });
+            
+            suggestionsContainer.style.display = 'block';
+            document.getElementById('searchHistory').style.display = 'none';
+        }
+        
+        // Seleciona uma sugestão
+        function selectSuggestion(prediction) {
+            document.getElementById('streetInput').value = prediction.description;
+            hideSuggestions();
+            
+            // Adiciona ao histórico de pesquisa
+            addToSearchHistory(prediction.description);
+            
+            // Adiciona o destino
+            addDestinationFromInput();
+        }
+        
+        // Esconde as sugestões
+        function hideSuggestions() {
+            document.getElementById('searchSuggestions').style.display = 'none';
+        }
+        
+        // Manipula a entrada de pesquisa
+        function handleSearchInput(event) {
+            if (event.key === 'Enter') {
+                addDestinationFromInput();
+            }
+        }
+        
+        // Mostra o histórico de pesquisa
+        function showSearchHistory() {
+            const query = document.getElementById('streetInput').value.trim();
+            
+            if (query.length > 0) {
+                hideSearchHistory();
+                return;
+            }
+            
+            const historyContainer = document.getElementById('searchHistory');
+            historyContainer.innerHTML = '';
+            
+            if (searchHistory.length === 0) {
+                historyContainer.style.display = 'none';
+                return;
+            }
+            
+            const historyTitle = document.createElement('div');
+            historyTitle.className = 'history-title';
+            historyTitle.innerHTML = `
+                Histórico de Pesquisa
+                <button class="clear-history" onclick="clearSearchHistory()">Limpar</button>
+            `;
+            historyContainer.appendChild(historyTitle);
+            
+            searchHistory.slice(0, 5).forEach((item, index) => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item';
+                historyItem.innerHTML = `
+                    <span>${item}</span>
+                    <button class="history-remove" onclick="removeFromSearchHistory(${index})">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+                
+                historyItem.addEventListener('click', function(e) {
+                    if (!e.target.closest('.history-remove')) {
+                        document.getElementById('streetInput').value = item;
+                        addDestinationFromInput();
+                    }
+                });
+                
+                historyContainer.appendChild(historyItem);
+            });
+            
+            historyContainer.style.display = 'block';
+            hideSuggestions();
+        }
+        
+        // Esconde o histórico de pesquisa
+        function hideSearchHistory() {
+            document.getElementById('searchHistory').style.display = 'none';
+        }
+        
+        // Adiciona ao histórico de pesquisa
+        function addToSearchHistory(query) {
+            // Remove se já existir
+            searchHistory = searchHistory.filter(item => item !== query);
+            
+            // Adiciona no início
+            searchHistory.unshift(query);
+            
+            // Mantém apenas os 10 mais recentes
+            if (searchHistory.length > 10) {
+                searchHistory = searchHistory.slice(0, 10);
+            }
+            
+            // Salva no localStorage
+            localStorage.setItem('searchHistory', JSON.stringify(searchHistory));
+        }
+        
+        // Remove do histórico de pesquisa
+        function removeFromSearchHistory(index) {
+            searchHistory.splice(index, 1);
+            localStorage.setItem('searchHistory', JSON.stringify(searchHistory));
+            showSearchHistory();
+            event.stopPropagation();
+        }
+        
+        // Limpa o histórico de pesquisa
+        function clearSearchHistory() {
+            searchHistory = [];
+            localStorage.setItem('searchHistory', JSON.stringify(searchHistory));
+            hideSearchHistory();
+            event.stopPropagation();
+        }
+        
+        // Carrega o histórico de pesquisa
+        function loadSearchHistory() {
+            searchHistory = JSON.parse(localStorage.getItem('searchHistory')) || [];
+        }
+        
+        // Adiciona um destino a partir do campo de entrada
+        function addDestinationFromInput() {
+            const destinationInput = document.getElementById('streetInput');
+            const destinationName = destinationInput.value.trim();
+            
+            if (!destinationName) {
+                alert('Por favor, digite um endereço válido.');
+                return;
+            }
+            
+            // Mostra indicador de carregamento
+            const loadingElement = document.getElementById('loading');
+            loadingElement.style.display = 'block';
+            
+            // Geocodifica o endereço
+            geocoder.geocode({ address: destinationName }, (results, status) => {
+                loadingElement.style.display = 'none';
+                
+                if (status === 'OK') {
+                    const location = results[0].geometry.location;
+                    const formattedAddress = results[0].formatted_address;
+                    
+                    // Adiciona à lista de destinos
+                    addDestination(destinationName, formattedAddress, location);
+                    
+                    // Limpa o campo de entrada
+                    destinationInput.value = '';
+                    hideSuggestions();
+                    hideSearchHistory();
+                    
+                } else {
+                    alert('Endereço não encontrado: ' + status);
+                }
+            });
+        }
+        
+        // Adiciona um destino a partir do clique no mapa
+        function addDestinationFromMap(location, customName = null) {
+            // Mostra indicador de carregamento
+            const loadingElement = document.getElementById('loading');
+            loadingElement.style.display = 'block';
+            
+            // Faz reverse geocoding para obter o endereço
+            geocoder.geocode({ location: location }, (results, status) => {
+                loadingElement.style.display = 'none';
+                
+                if (status === 'OK') {
+                    if (results[0]) {
+                        const formattedAddress = results[0].formatted_address;
+                        const addressComponents = results[0].address_components;
+                        
+                        // Tenta extrair um nome mais significativo
+                        let destinationName = customName || formattedAddress;
+                        if (!customName) {
+                            for (const component of addressComponents) {
+                                if (component.types.includes('route')) {
+                                    destinationName = component.long_name;
+                                    break;
+                                }
+                            }
+                        }
+                        
+                        // Adiciona à lista de destinos
+                        addDestination(destinationName, formattedAddress, location);
+                    }
+                } else {
+                    alert('Não foi possível obter o endereço deste local.');
+                }
+            });
+        }
+        
+        // Adiciona um destino à lista
+        function addDestination(name, address, location) {
+            const destination = {
+                name: name,
+                address: address,
+                location: location,
+                number: null,
+                phone: null,
+                notes: null
+            };
+            
+            destinations.push(destination);
+            
+            // Atualiza a interface
+            updateDestinationsList();
+            
+            // Adiciona marcador no mapa
+            addMarker(location, name, destinations.length - 1);
+            
+            // Centraliza o mapa no novo destino
+            map.setCenter(location);
+        }
+        
+        // Adiciona um marcador no mapa
+        function addMarker(location, title, index) {
+            // Remove marcador anterior se existir
+            if (markers[index]) {
+                markers[index].setMap(null);
+            }
+            
+            // Define a cor do marcador com base no número
+            let markerColor = 'https://maps.google.com/mapfiles/ms/icons/yellow-dot.png'; // Amarelo padrão
+            
+            if (destinations[index].number !== null) {
+                if (destinations[index].number <= 100) {
+                    markerColor = 'https://maps.google.com/mapfiles/ms/icons/red-dot.png'; // Vermelho para 0-100
+                } else {
+                    markerColor = 'https://maps.google.com/mapfiles/ms/icons/blue-dot.png'; // Azul para 100+
+                }
+            }
+            
+            const marker = new google.maps.Marker({
+                position: location,
+                map: map,
+                title: title,
+                icon: {
+                    url: markerColor
+                }
+            });
+            
+            // Adiciona evento de clique para editar
+            marker.addListener('click', function() {
+                editDestination(index);
+            });
+            
+            markers[index] = marker;
+        }
+        
+        // Abre o modal para editar destino
+        function editDestination(index) {
+            editingDestinationIndex = index;
+            const destination = destinations[index];
+            
+            // Preenche o modal com os dados atuais
+            document.getElementById('editDestinationName').value = destination.name;
+            document.getElementById('editDestinationNumber').value = destination.number || '';
+            document.getElementById('editDestinationPhone').value = destination.phone || '';
+            document.getElementById('editDestinationNotes').value = destination.notes || '';
+            
+            // Mostra o modal
+            document.getElementById('editDestinationModal').style.display = 'flex';
+        }
+        
+        // Fecha o modal de edição
+        function closeEditModal() {
+            document.getElementById('editDestinationModal').style.display = 'none';
+            editingDestinationIndex = -1;
+        }
+        
+        // Salva as alterações do destino
+        function saveDestinationEdit() {
+            if (editingDestinationIndex === -1) return;
+            
+            const destination = destinations[editingDestinationIndex];
+            
+            // Atualiza os dados do destino
+            destination.name = document.getElementById('editDestinationName').value;
+            destination.number = document.getElementById('editDestinationNumber').value ? 
+                parseInt(document.getElementById('editDestinationNumber').value) : null;
+            destination.phone = document.getElementById('editDestinationPhone').value;
+            destination.notes = document.getElementById('editDestinationNotes').value;
+            
+            // Atualiza o marcador no mapa
+            addMarker(destination.location, destination.name, editingDestinationIndex);
+            
+            // Atualiza a interface
+            updateDestinationsList();
+            
+            // Fecha o modal
+            closeEditModal();
+            
+            // Recalcula a rota se houver destinos suficientes
+            if (destinations.length >= 2) {
+                calculateRoute();
+            }
+        }
+        
+        // Atualiza a lista de destinos na interface
+        function updateDestinationsList() {
+            const destinationsList = document.getElementById('destinationsList');
+            
+            if (destinations.length === 0) {
+                destinationsList.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-map-pin"></i>
+                        <p>Nenhum destino adicionado</p>
+                        <p class="destination-hint">Clique no mapa para adicionar um destino</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            destinationsList.innerHTML = '';
+            
+            destinations.forEach((destination, index) => {
+                const destinationItem = document.createElement('div');
+                destinationItem.className = 'destination-item';
+                destinationItem.onclick = function() {
+                    editDestination(index);
+                };
+                
+                let detailsHtml = '';
+                if (destination.phone) {
+                    detailsHtml += `<div><i class="fas fa-phone"></i> ${destination.phone}</div>`;
+                }
+                if (destination.notes) {
+                    detailsHtml += `<div><i class="fas fa-sticky-note"></i> ${destination.notes}</div>`;
+                }
+                
+                destinationItem.innerHTML = `
+                    <div class="destination-info">
+                        <div class="destination-name">
+                            <div class="destination-number">${index + 1}</div>
+                            ${destination.name}
+                        </div>
+                        <div class="destination-address">
+                            ${destination.address}
+                        </div>
+                        ${detailsHtml ? `<div class="destination-details">${detailsHtml}</div>` : ''}
+                    </div>
+                    <div class="destination-actions">
+                        <button class="action-btn" onclick="event.stopPropagation(); moveDestinationUp(${index})" title="Mover para cima">
+                            <i class="fas fa-arrow-up"></i>
+                        </button>
+                        <button class="action-btn" onclick="event.stopPropagation(); moveDestinationDown(${index})" title="Mover para baixo">
+                            <i class="fas fa-arrow-down"></i>
+                        </button>
+                        <button class="action-btn" onclick="event.stopPropagation(); removeDestination(${index})" title="Remover">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `;
+                
+                destinationsList.appendChild(destinationItem);
+            });
+        }
+        
+        // [As funções restantes permanecem as mesmas: moveDestinationUp, moveDestinationDown, removeDestination,
+        // calculateRoute, optimizeRoute, updateDestinationsOrder, updateRouteInfo, saveRoute, loadSavedRoutes,
+        // loadSavedRoute, deleteSavedRoute, exportRoute, handleFileImport, changeMapStyle, toggleTraffic,
+        // updateRouteSettings, clearAll, switchTab]
+        
+        // Move um destino para cima na lista
+        function moveDestinationUp(index) {
+            if (index <= 0) return;
+            
+            // Troca as posições
+            [destinations[index], destinations[index-1]] = [destinations[index-1], destinations[index]];
+            [markers[index], markers[index-1]] = [markers[index-1], markers[index]];
+            
+            // Atualiza a interface
+            updateDestinationsList();
+            
+            // Recalcula a rota se houver destinos suficientes
+            if (destinations.length >= 2) {
+                calculateRoute();
+            }
+            
+            event.stopPropagation();
+        }
+        
+        // Move um destino para baixo na lista
+        function moveDestinationDown(index) {
+            if (index >= destinations.length - 1) return;
+            
+            // Troca as posições
+            [destinations[index], destinations[index+1]] = [destinations[index+1], destinations[index]];
+            [markers[index], markers[index+1]] = [markers[index+1], markers[index]];
+            
+            // Atualiza a interface
+            updateDestinationsList();
+            
+            // Recalcula a rota se houver destinos suficientes
+            if (destinations.length >= 2) {
+                calculateRoute();
+            }
+            
+            event.stopPropagation();
+        }
+        
+        // Remove um destino da lista
+        function removeDestination(index) {
+            // Remove o marcador do mapa
+            if (markers[index]) {
+                markers[index].setMap(null);
+                markers.splice(index, 1);
+            }
+            
+            // Remove o destino da lista
+            destinations.splice(index, 1);
+            
+            // Atualiza a interface
+            updateDestinationsList();
+            
+            // Recalcula a rota se houver destinos suficientes
+            if (destinations.length >= 2) {
+                calculateRoute();
+            } else {
+                // Limpa a rota se não houver destinos suficientes
+                directionsRenderer.setDirections({ routes: [] });
+                document.getElementById('routeInfo').style.display = 'none';
+            }
+            
+            event.stopPropagation();
+        }
+        
+        // Calcula a rota
+        function calculateRoute() {
+            if (destinations.length < 2) {
+                alert('Adicione pelo menos dois destinos para calcular uma rota.');
+                return;
+            }
+            
+            // Mostra indicador de carregamento
+            const loadingElement = document.getElementById('loading');
+            loadingElement.style.display = 'block';
+            
+            // Prepara os waypoints (todos os destinos, exceto o primeiro e o último)
+            waypoints = [];
+            for (let i = 1; i < destinations.length - 1; i++) {
+                waypoints.push({
+                    location: destinations[i].location,
+                    stopover: true
+                });
+            }
+            
+            // Obtém configurações de rota
+            const avoidHighways = document.getElementById('avoidHighways').checked;
+            const avoidTolls = document.getElementById('avoidTolls').checked;
+            const travelMode = document.getElementById('travelMode').value;
+            
+            // Configura a solicitação de rota
+            const request = {
+                origin: destinations[0].location,
+                destination: destinations[destinations.length - 1].location,
+                waypoints: waypoints,
+                optimizeWaypoints: false, // Não otimiza automaticamente
+                travelMode: google.maps.TravelMode[travelMode],
+                unitSystem: google.maps.UnitSystem.METRIC,
+                avoidHighways: avoidHighways,
+                avoidTolls: avoidTolls
+            };
+            
+            // Solicita a rota
+            directionsService.route(request, (result, status) => {
+                loadingElement.style.display = 'none';
+                
+                if (status === 'OK') {
+                    // Exibe a rota no mapa
+                    directionsRenderer.setDirections(result);
+                    
+                    // Atualiza as informações da rota
+                    updateRouteInfo(result);
+                    
+                } else {
+                    alert('Falha ao calcular a rota: ' + status);
+                }
+            });
+        }
+        
+        // Otimiza a rota (reorganiza os waypoints)
+        function optimizeRoute() {
+            if (destinations.length < 3) {
+                alert('Adicione pelo menos três destinos para otimizar a rota.');
+                return;
+            }
+            
+            // Mostra indicador de carregamento
+            const loadingElement = document.getElementById('loading');
+            loadingElement.style.display = 'block';
+            
+            // Prepara os waypoints (todos os destinos, exceto o primeiro e o último)
+            waypoints = [];
+            for (let i = 1; i < destinations.length - 1; i++) {
+                waypoints.push({
+                    location: destinations[i].location,
+                    stopover: true
+                });
+            }
+            
+            // Obtém configurações de rota
+            const avoidHighways = document.getElementById('avoidHighways').checked;
+            const avoidTolls = document.getElementById('avoidTolls').checked;
+            const travelMode = document.getElementById('travelMode').value;
+            
+            // Configura a solicitação de rota com otimização
+            const request = {
+                origin: destinations[0].location,
+                destination: destinations[destinations.length - 1].location,
+                waypoints: waypoints,
+                optimizeWaypoints: true, // Ativa a otimização
+                travelMode: google.maps.TravelMode[travelMode],
+                unitSystem: google.maps.UnitSystem.METRIC,
+                avoidHighways: avoidHighways,
+                avoidTolls: avoidTolls
+            };
+            
+            // Solicita a rota
+            directionsService.route(request, (result, status) => {
+                loadingElement.style.display = 'none';
+                
+                if (status === 'OK') {
+                    // Exibe a rota no mapa
+                    directionsRenderer.setDirections(result);
+                    
+                    // Atualiza a ordem dos destinos com base na otimização
+                    updateDestinationsOrder(result);
+                    
+                    // Atualiza as informações da rota
+                    updateRouteInfo(result);
+                    
+                } else {
+                    alert('Falha ao otimizar a rota: ' + status);
+                }
+            });
+        }
+        
+        // Atualiza a ordem dos destinos com base na rota otimizada
+        function updateDestinationsOrder(result) {
+            // A ordem otimizada está no array waypoint_order do resultado
+            const optimizedOrder = result.routes[0].waypoint_order;
+            
+            // Cria um novo array de destinos com a ordem otimizada
+            const newDestinations = [destinations[0]]; // Mantém a origem
+            
+            // Adiciona os waypoints na ordem otimizada
+            optimizedOrder.forEach(index => {
+                newDestinations.push(destinations[index + 1]); // +1 porque o primeiro é a origem
+            });
+            
+            // Adiciona o último destino (mantém o destino final)
+            newDestinations.push(destinations[destinations.length - 1]);
+            
+            // Atualiza o array de destinos
+            destinations = newDestinations;
+            
+            // Atualiza a interface
+            updateDestinationsList();
+        }
+        
+        // Atualiza as informações da rota
+        function updateRouteInfo(result) {
+            const route = result.routes[0];
+            const legs = route.legs;
+            
+            let totalDistance = 0;
+            let totalDuration = 0;
+            
+            // Calcula distância e duração totais
+            legs.forEach(leg => {
+                totalDistance += leg.distance.value;
+                totalDuration += leg.duration.value;
+            });
+            
+            // Converte distância para km
+            const distanceInKm = (totalDistance / 1000).toFixed(1);
+            
+            // Converte duração para minutos
+            const durationInMinutes = Math.round(totalDuration / 60);
+            
+            // Calcula custo de combustível
+            const fuelPrice = parseFloat(document.getElementById('fuelPrice').value) || 5.50;
+            const fuelConsumption = parseFloat(document.getElementById('fuelConsumption').value) || 12;
+            const fuelCost = ((totalDistance / 1000) / fuelConsumption * fuelPrice).toFixed(2);
+            
+            // Atualiza a interface
+            document.getElementById('totalDistance').textContent = `${distanceInKm} km`;
+            document.getElementById('totalTime').textContent = `${durationInMinutes} min`;
+            document.getElementById('stopsCount').textContent = destinations.length;
+            document.getElementById('fuelCost').textContent = `R$ ${fuelCost}`;
+            
+            // Mostra o painel de informações
+            document.getElementById('routeInfo').style.display = 'block';
+        }
+        
+        // Salva a rota atual
+        function saveRoute() {
+            if (destinations.length < 2) {
+                alert('Adicione pelo menos dois destinos para salvar uma rota.');
+                return;
+            }
+            
+            const routeName = prompt('Digite um nome para esta rota:');
+            if (!routeName) return;
+            
+            // Cria o objeto da rota
+            const route = {
+                name: routeName,
+                destinations: destinations.map(dest => ({
+                    name: dest.name,
+                    address: dest.address,
+                    lat: dest.location.lat(),
+                    lng: dest.location.lng(),
+                    number: dest.number,
+                    phone: dest.phone,
+                    notes: dest.notes
+                })),
+                createdAt: new Date().toISOString()
+            };
+            
+            // Adiciona à lista de rotas salvas
+            savedRoutes.push(route);
+            
+            // Salva no localStorage
+            localStorage.setItem('savedRoutes', JSON.stringify(savedRoutes));
+            
+            // Atualiza a interface
+            loadSavedRoutes();
+            
+            alert(`Rota "${routeName}" salva com sucesso!`);
+        }
+        
+        // Carrega as rotas salvas
+        function loadSavedRoutes() {
+            const savedRoutesContainer = document.getElementById('savedRoutes');
+            
+            if (savedRoutes.length === 0) {
+                savedRoutesContainer.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-bookmark"></i>
+                        <p>Nenhuma rota salva</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            savedRoutesContainer.innerHTML = '';
+            
+            savedRoutes.forEach((route, index) => {
+                const routeItem = document.createElement('div');
+                routeItem.className = 'saved-route-item';
+                
+                routeItem.innerHTML = `
+                    <div class="saved-route-name">${route.name}</div>
+                    <div class="saved-route-actions">
+                        <button class="action-btn" onclick="loadSavedRoute(${index})" title="Carregar rota">
+                            <i class="fas fa-map-marked-alt"></i>
+                        </button>
+                        <button class="action-btn" onclick="deleteSavedRoute(${index})" title="Excluir rota">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                
+                savedRoutesContainer.appendChild(routeItem);
+            });
+        }
+        
+        // Carrega uma rota salva
+        function loadSavedRoute(index) {
+            const route = savedRoutes[index];
+            
+            // Limpa destinos atuais
+            clearAll();
+            
+            // Adiciona os destinos da rota salva
+            route.destinations.forEach(dest => {
+                const destination = {
+                    name: dest.name,
+                    address: dest.address,
+                    location: new google.maps.LatLng(dest.lat, dest.lng),
+                    number: dest.number || null,
+                    phone: dest.phone || null,
+                    notes: dest.notes || null
+                };
+                
+                destinations.push(destination);
+                
+                // Adiciona marcador no mapa
+                addMarker(destination.location, destination.name, destinations.length - 1);
+            });
+            
+            // Atualiza a interface
+            updateDestinationsList();
+            
+            // Calcula a rota
+            if (destinations.length >= 2) {
+                calculateRoute();
+            }
+            
+            // Volta para a aba de navegação
+            switchTab('navigation');
+            
+            alert(`Rota "${route.name}" carregada com sucesso!`);
+        }
+        
+        // Exclui uma rota salva
+        function deleteSavedRoute(index) {
+            if (confirm(`Tem certeza que deseja excluir a rota "${savedRoutes[index].name}"?`)) {
+                savedRoutes.splice(index, 1);
+                localStorage.setItem('savedRoutes', JSON.stringify(savedRoutes));
+                loadSavedRoutes();
+            }
+        }
+        
+        // Exporta a rota
+        function exportRoute(format) {
+            if (destinations.length < 2) {
+                alert('Não há rota para exportar.');
+                return;
+            }
+            
+            if (format === 'text') {
+                // Cria texto da rota
+                let routeText = `ROTA: ${destinations.length} destinos\n\n`;
+                
+                destinations.forEach((dest, index) => {
+                    routeText += `${index + 1}. ${dest.name}\n   ${dest.address}\n`;
+                    if (dest.phone) routeText += `   Telefone: ${dest.phone}\n`;
+                    if (dest.notes) routeText += `   Observações: ${dest.notes}\n`;
+                    routeText += '\n';
+                });
+                
+                // Cria um blob e faz download
+                const blob = new Blob([routeText], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'minha_rota.txt';
+                a.click();
+                URL.revokeObjectURL(url);
+                
+            } else if (format === 'json') {
+                // Cria objeto JSON da rota
+                const routeData = {
+                    name: `Rota ${new Date().toLocaleDateString()}`,
+                    destinations: destinations.map(dest => ({
+                        name: dest.name,
+                        address: dest.address,
+                        lat: dest.location.lat(),
+                        lng: dest.location.lng(),
+                        number: dest.number,
+                        phone: dest.phone,
+                        notes: dest.notes
+                    })),
+                    exportedAt: new Date().toISOString()
+                };
+                
+                // Cria um blob e faz download
+                const blob = new Blob([JSON.stringify(routeData, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'minha_rota.json';
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+        }
+        
+        // Manipula a importação de arquivo
+        function handleFileImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const routeData = JSON.parse(e.target.result);
+                    
+                    // Limpa destinos atuais
+                    clearAll();
+                    
+                    // Adiciona os destinos do arquivo
+                    routeData.destinations.forEach(dest => {
+                        const destination = {
+                            name: dest.name,
+                            address: dest.address,
+                            location: new google.maps.LatLng(dest.lat, dest.lng),
+                            number: dest.number || null,
+                            phone: dest.phone || null,
+                            notes: dest.notes || null
+                        };
+                        
+                        destinations.push(destination);
+                        
+                        // Adiciona marcador no mapa
+                        addMarker(destination.location, destination.name, destinations.length - 1);
+                    });
+                    
+                    // Atualiza a interface
+                    updateDestinationsList();
+                    
+                    // Calcula a rota
+                    if (destinations.length >= 2) {
+                        calculateRoute();
+                    }
+                    
+                    // Volta para a aba de navegação
+                    switchTab('navigation');
+                    
+                    alert('Rota importada com sucesso!');
+                    
+                } catch (error) {
+                    alert('Erro ao importar o arquivo. Certifique-se de que é um arquivo JSON válido.');
+                }
+            };
+            reader.readAsText(file);
+            
+            // Limpa o input de arquivo
+            event.target.value = '';
+        }
+        
+        // Altera o estilo do mapa
+        function changeMapStyle() {
+            const style = document.getElementById('mapStyle').value;
+            map.setMapTypeId(style);
+        }
+        
+        // Alterna a camada de tráfego
+        function toggleTraffic() {
+            const showTraffic = document.getElementById('trafficLayer').checked;
+            
+            if (showTraffic) {
+                trafficLayer.setMap(map);
+            } else {
+                trafficLayer.setMap(null);
+            }
+        }
+        
+        // Atualiza as configurações de rota
+        function updateRouteSettings() {
+            // Recalcula a rota se houver destinos suficientes
+            if (destinations.length >= 2) {
+                calculateRoute();
+            }
+        }
+        
+        // Limpa todos os destinos e a rota
+        function clearAll() {
+            // Remove todos os marcadores
+            markers.forEach(marker => {
+                marker.setMap(null);
+            });
+            
+            // Limpa arrays
+            destinations = [];
+            markers = [];
+            waypoints = [];
+            
+            // Limpa a rota
+            directionsRenderer.setDirections({ routes: [] });
+            
+            // Atualiza a interface
+            updateDestinationsList();
+            document.getElementById('routeInfo').style.display = 'none';
+            document.getElementById('streetInput').value = '';
+            hideSuggestions();
+            hideSearchHistory();
+            
+            // Para a navegação se estiver ativa
+            if (isNavigating) {
+                stopNavigation();
+            }
+        }
+        
+        // Alterna entre abas
+        function switchTab(tabName) {
+            // Remove classe active de todas as abas
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Adiciona classe active à aba selecionada
+            document.querySelector(`.tab:nth-child(${tabName === 'navigation' ? 1 : tabName === 'saved' ? 2 : 3})`).classList.add('active');
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+        }
+    </script>
+</body>
+</html>
